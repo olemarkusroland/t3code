@@ -269,6 +269,7 @@ import {
   useComboboxFilter,
 } from "./ui/combobox";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
+import { ScrollArea } from "./ui/scroll-area";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
@@ -3284,7 +3285,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       <SidebarChromeHeader isElectron={isElectron} />
       <SidebarContent
         ref={sidebarContentRef}
-        className="min-h-full"
+        // Folders bound the list to the sidebar's height, so an expanded folder scrolls on its own.
+        className={projectFolders !== null && !isSearchingThreads ? "h-full" : "min-h-full"}
         fixedHeader={
           <SidebarGroup className="z-[1]">
             <SidebarThreadHeader
@@ -3555,7 +3557,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           </SidebarGroup>
         }
       >
-        <SidebarGroup className="flex-1" role="presentation">
+        <SidebarGroup
+          className={cn("flex-1", projectFolders !== null && !isSearchingThreads && "min-h-0")}
+          role="presentation"
+        >
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
               <DndContext
@@ -3708,6 +3713,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   className={cn(
                     "relative flex flex-col gap-px",
                     sidebarListItems.length > 0 && "flex-1",
+                    projectFolders !== null && "min-h-0",
                     actionSweep !== null && "**:pointer-events-none",
                     // Projected rows (two boundary labels, two hints) extend the scroll range; a range that
                     // shrinks as the target changes clamps scrollTop and flips the target under a still pointer.
@@ -3868,8 +3874,27 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               onContextMenu={handleProjectFolderContextMenu}
                             />,
                           );
-                          for (const thread of folder.threads) {
-                            items.push(renderThreadRow(thread, "active", folderRow));
+                          const folderRows = folder.threads.map((thread) =>
+                            renderThreadRow(thread, "active", folderRow),
+                          );
+                          if (folder.canShowLess) {
+                            // An expanded folder scrolls inside its own area and gives up height
+                            // before any other row, so it never pushes the other folders out of view.
+                            items.push(
+                              <li
+                                key={`project-folder-rows:${folder.group.projectKey}`}
+                                role="presentation"
+                                className="flex min-h-36 shrink list-none flex-col"
+                              >
+                                <ScrollArea hideScrollbars scrollFade scrollFadePadding={false}>
+                                  <ul role="presentation" className="flex flex-col gap-px">
+                                    {folderRows}
+                                  </ul>
+                                </ScrollArea>
+                              </li>,
+                            );
+                          } else {
+                            items.push(...folderRows);
                           }
                           if (showMore || folder.canShowLess) {
                             items.push(
