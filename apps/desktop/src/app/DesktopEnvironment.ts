@@ -96,7 +96,8 @@ function resolveDesktopAppStageLabel(input: {
     return "Dev";
   }
 
-  return isNightlyDesktopVersion(input.appVersion) ? "Nightly" : "Beta";
+  // Ole's unofficial fork: its name must not pass for an official T3 Code build (TRADEMARK.md).
+  return isNightlyDesktopVersion(input.appVersion) ? "Nightly" : "Ole";
 }
 
 export function resolveDesktopAppBranding(input: {
