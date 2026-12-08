@@ -320,7 +320,10 @@ import {
   useThreadHistory,
   useQuietThreadShell,
   useThreadCheckpointSummaries,
+  readThreadShell,
 } from "../state/entities";
+import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
+import { readHoveredSidebarThreadRef } from "./sidebar/hoveredThreadRow";
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import {
@@ -3122,7 +3125,17 @@ export default function ChatView(props: ChatViewProps) {
         if (!event.repeat) closeActiveRightPanelSurfaceStable();
       },
       "thread.copyReference": ({ event }) => {
-        if (!event.repeat) copyActiveThreadReference();
+        if (event.repeat) return;
+        // A hovered sidebar row wins, so any thread can be copied without opening it.
+        const hoveredRef = readHoveredSidebarThreadRef();
+        const hoveredThread = hoveredRef ? readThreadShell(hoveredRef) : null;
+        if (hoveredRef && hoveredThread) {
+          void copyThreadReference(
+            threadChipCopyTarget(hoveredRef, hoveredThread.title, configuredHostedAppUrl(), m),
+          );
+          return;
+        }
+        copyActiveThreadReference();
       },
       "chat.find": () => {
         if (!isServerThread || serverConfig?.threadFind !== true || activeThreadKey === null)

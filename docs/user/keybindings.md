@@ -83,6 +83,7 @@ The last matching rule in `keybindings.json` wins, even across different command
 - `thread.stop`: Interrupts the running turn (unbound by default).
 - `thread.regenerateTitle`: Regenerates the focused thread's title (unbound by default).
 - `thread.archive` / `thread.delete`: Archive or delete the open thread (unbound by default). They follow your confirmation settings, and a running thread can't be archived.
+- `thread.copyReference` (`mod+shift+c`): Copies the open thread's pull request link or thread reference. With the pointer over a sidebar thread row, it copies that row's thread reference instead.
 - `inbox.next` / `inbox.previous`: Open the next or previous thread waiting on you in **Active**, in its shown order, skipping threads that are still running (unbound by default). They wrap at the ends, start at the first thread when the open one isn't there, and do nothing when Active is empty.
 - `thread.undo` (`mod+z`): Undoes recent sidebar actions (unpin, settle, snooze, archive, discard draft) within 5 seconds, including consecutive actions of the same kind.
 - `navigation.back` (`mod+[`) / `navigation.forward` (`mod+]`): Moves through visited pages.
