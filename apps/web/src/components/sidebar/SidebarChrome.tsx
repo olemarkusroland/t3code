@@ -196,8 +196,8 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
           onBackdrop ? "text-white/70" : "text-muted-foreground",
         )}
       >
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
-        {"Code"}
+        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark; "Ole" marks Ole's unofficial fork */}
+        {"Ole"}
       </span>
     </span>
   );
