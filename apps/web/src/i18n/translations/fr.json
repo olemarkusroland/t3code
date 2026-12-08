@@ -6627,6 +6627,8 @@
   "61baf378ec5ec79b": "Désépingler le projet",
   "518bcedca1107e81": "Épingler le projet",
   "48ac658eee08010e": "Paramètres du projet",
+  "d01cbbcbbb3545c6": "Monter",
+  "020d18c320e5dd3f": "Descendre",
   "7bb1f03cc97c271a": "Échec de l’ajout du projet",
   "26e917e1e9996511": "Les chemins de style Windows ne sont pris en charge que sous Windows.",
   "2f2d2f8df1924538": "Les chemins relatifs nécessitent un projet actif.",

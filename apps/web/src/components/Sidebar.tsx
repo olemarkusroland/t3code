@@ -144,7 +144,10 @@ import {
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
-import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
+import {
+  useReorderSidebarProjectGroups,
+  useSidebarProjectGroups,
+} from "../hooks/useSidebarProjectGroups";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerSettleAndAdvance } from "../settleAndAdvance";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
@@ -1352,6 +1355,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
   });
+  const projectSortOrder = useClientSettings((s) => s.sidebarProjectSortOrder);
+  const reorderProjectGroups = useReorderSidebarProjectGroups();
+  const reorderProjectFolder = useStableCallback(
+    (draggedProjectKey: string, target: SidebarProjectSnapshot) => {
+      const dragged = scopeGroups.find((group) => group.projectKey === draggedProjectKey);
+      if (dragged) reorderProjectGroups(dragged, target);
+    },
+  );
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -1360,6 +1371,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     ) => {
       const api = readLocalApi();
       if (!api) return;
+      const index = scopeGroups.findIndex((candidate) => candidate.projectKey === group.projectKey);
+      const manual = projectSortOrder === "manual" && index !== -1;
+      const previous = manual ? scopeGroups[index - 1] : undefined;
+      const next = manual ? scopeGroups[index + 1] : undefined;
       void (async () => {
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
@@ -1373,6 +1388,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              ...(previous ? [{ id: "move-up", label: gt`Move up` }] : []),
+              ...(next ? [{ id: "move-down", label: gt`Move down` }] : []),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1390,6 +1407,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "pin":
           case "unpin":
             setProjectGroupPinned(group, clicked.value === "pin");
+            return;
+          case "move-up":
+            if (previous) reorderProjectGroups(group, previous);
+            return;
+          case "move-down":
+            if (next) reorderProjectGroups(group, next);
             return;
           case "project-settings":
             openProjectSettings(group);
@@ -3872,6 +3895,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               onToggle={toggleProjectFolder}
                               onNewThread={startThreadInProjectFolder}
                               onContextMenu={handleProjectFolderContextMenu}
+                              onReorder={
+                                projectSortOrder === "manual" ? reorderProjectFolder : undefined
+                              }
                             />,
                           );
                           const folderRows = folder.threads.map((thread) =>

@@ -4,7 +4,7 @@ import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-groupi
 import type { ContextMenuSource } from "@t3tools/contracts";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
-import { memo } from "react";
+import { memo, useState } from "react";
 
 import { cn } from "~/lib/utils";
 import { contextMenuSourceOf } from "../../contextMenuSource";
@@ -29,6 +29,9 @@ const FOLDER_DOT_LABEL = {
   working: msg({ context: "project folder status, read after its name" })`, working`,
 } as const;
 
+// Its own type keeps a folder drag apart from file drops and the thread list's pointer drags.
+const PROJECT_FOLDER_DRAG_TYPE = "application/x-t3code-project-folder";
+
 /** The folder's sidebar tree row; its thread rows name it as their parent. */
 export function sidebarFolderRowId(projectKey: string) {
   return `folder:${projectKey}`;
@@ -50,6 +53,8 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
     position: { x: number; y: number },
     source: ContextMenuSource,
   ) => void;
+  /** Set while the project order is manual: drops another folder onto this one's place. */
+  onReorder?: ((draggedProjectKey: string, target: SidebarProjectSnapshot) => void) | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -71,13 +76,39 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
       )
     : null;
   const hasCount = collapsed && hiddenThreads.length > 0;
+  const { onReorder } = props;
+  const [isDropTarget, setIsDropTarget] = useState(false);
+  const acceptsFolderDrag = (event: React.DragEvent) =>
+    onReorder !== undefined && event.dataTransfer.types.includes(PROJECT_FOLDER_DRAG_TYPE);
   return (
     <li
       data-testid="sidebar-project-folder"
-      className="group/project-folder relative mt-2 list-none first:mt-0"
+      className={cn(
+        "group/project-folder relative mt-2 list-none first:mt-0",
+        isDropTarget && "rounded-(--control-radius) ring-2 ring-primary/60 ring-inset",
+      )}
+      onDragOver={(event) => {
+        if (!acceptsFolderDrag(event)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        setIsDropTarget(true);
+      }}
+      onDragLeave={() => setIsDropTarget(false)}
+      onDrop={(event) => {
+        setIsDropTarget(false);
+        if (!acceptsFolderDrag(event)) return;
+        event.preventDefault();
+        const dragged = event.dataTransfer.getData(PROJECT_FOLDER_DRAG_TYPE);
+        if (dragged && dragged !== group.projectKey) onReorder?.(dragged, group);
+      }}
     >
       <button
         type="button"
+        draggable={onReorder !== undefined}
+        onDragStart={(event) => {
+          event.dataTransfer.setData(PROJECT_FOLDER_DRAG_TYPE, group.projectKey);
+          event.dataTransfer.effectAllowed = "move";
+        }}
         data-sidebar-row={rowId}
         aria-expanded={!collapsed}
         onClick={() => props.onToggle(group)}
