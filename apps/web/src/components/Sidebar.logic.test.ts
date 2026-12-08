@@ -12,6 +12,7 @@ import {
 import {
   shouldCreateNewThreadInCurrentProject,
   resolveInboxThreadKey,
+  threadNeedsAttention,
   resolveScopedNewThreadProjectRef,
   deleteSelectedThreadEntries,
   getFallbackThreadIdAfterDelete,
@@ -858,17 +859,70 @@ describe("resolveScopedNewThreadProjectRef", () => {
 });
 
 describe("resolveInboxThreadKey", () => {
-  const inboxKeys = ["a", "b", "c"];
-  it("wraps in both directions", () => {
-    expect(resolveInboxThreadKey({ inboxKeys, currentKey: "c", direction: "next" })).toBe("a");
-    expect(resolveInboxThreadKey({ inboxKeys, currentKey: "a", direction: "previous" })).toBe("c");
-    expect(resolveInboxThreadKey({ inboxKeys, currentKey: "a", direction: "next" })).toBe("b");
+  const orderedKeys = ["a", "b", "c", "d"];
+  const attentionKeys = new Set(["b", "d"]);
+  const resolve = (currentKey: string | null, direction: "next" | "previous") =>
+    resolveInboxThreadKey({ orderedKeys, attentionKeys, currentKey, direction });
+  it("skips read threads and wraps in both directions", () => {
+    expect(resolve("a", "next")).toBe("b");
+    expect(resolve("b", "next")).toBe("d");
+    expect(resolve("d", "next")).toBe("b");
+    expect(resolve("c", "previous")).toBe("b");
+    expect(resolve("b", "previous")).toBe("d");
   });
-  it("starts at the first thread from outside the Inbox and does nothing when it is empty", () => {
-    expect(resolveInboxThreadKey({ inboxKeys, currentKey: "x", direction: "previous" })).toBe("a");
-    expect(resolveInboxThreadKey({ inboxKeys, currentKey: null, direction: "next" })).toBe("a");
+  it("starts at the first thread that needs attention from outside the list", () => {
+    expect(resolve("x", "previous")).toBe("b");
+    expect(resolve(null, "next")).toBe("b");
+  });
+  it("never returns the open thread and does nothing when nothing needs attention", () => {
     expect(
-      resolveInboxThreadKey({ inboxKeys: [], currentKey: null, direction: "next" }),
+      resolveInboxThreadKey({
+        orderedKeys,
+        attentionKeys: new Set(["b"]),
+        currentKey: "b",
+        direction: "next",
+      }),
     ).toBeNull();
+    expect(
+      resolveInboxThreadKey({
+        orderedKeys,
+        attentionKeys: new Set(),
+        currentKey: null,
+        direction: "next",
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("threadNeedsAttention", () => {
+  const finished = {
+    hasActionableProposedPlan: false,
+    interactionMode: "default" as const,
+    hasPendingApprovals: false,
+    hasPendingUserInput: false,
+    latestRun: makeLatestRun(),
+    runtime: {
+      status: "completed" as const,
+      providerName: "Codex",
+      providerInstanceId: ProviderInstanceId.make("codex"),
+      activeRunId: null,
+      lastError: null,
+      updatedAt: "2026-03-09T10:05:00.000Z",
+    },
+  };
+  it("counts unseen results and requests, not threads already read", () => {
+    expect(threadNeedsAttention({ ...finished, lastVisitedAt: "2026-03-09T10:04:00.000Z" })).toBe(
+      true,
+    );
+    expect(threadNeedsAttention({ ...finished, lastVisitedAt: "2026-03-09T10:06:00.000Z" })).toBe(
+      false,
+    );
+    expect(
+      threadNeedsAttention({
+        ...finished,
+        hasPendingUserInput: true,
+        lastVisitedAt: "2026-03-09T10:06:00.000Z",
+      }),
+    ).toBe(true);
   });
 });

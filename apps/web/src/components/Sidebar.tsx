@@ -216,6 +216,8 @@ import {
   reduceSidebarProjectScopeMenuState,
   resolveAdjacentThreadId,
   resolveInboxThreadKey,
+  resolveThreadLastVisitedAt,
+  threadNeedsAttention,
   resolveSidebarSweepKeys,
   resolveSidebarDropTarget,
   resolveSidebarDropVerb,
@@ -3201,8 +3203,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const inboxDirection = capture ? inboxTraversalDirectionFromCommand(command) : null;
       if (inboxDirection !== null) {
         if (blockConfirmationShortcut(event)) return;
+        const localVisits = useUiStateStore.getState().threadLastVisitedAtById;
         const inboxKey = resolveInboxThreadKey({
-          inboxKeys: inboxThreads.map(threadShellKey),
+          orderedKeys: inboxThreads.map(threadShellKey),
+          attentionKeys: new Set(
+            inboxThreads
+              .filter((thread) =>
+                threadNeedsAttention({
+                  ...thread,
+                  lastVisitedAt: resolveThreadLastVisitedAt(
+                    thread.lastVisitedAt,
+                    localVisits[threadShellKey(thread)],
+                  ),
+                }),
+              )
+              .map(threadShellKey),
+          ),
           currentKey: routeRowKey,
           direction: inboxDirection,
         });

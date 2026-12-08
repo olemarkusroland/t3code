@@ -94,7 +94,7 @@ The last matching rule in `keybindings.json` wins, even across different command
 - `thread.regenerateTitle`: Regenerates the focused thread's title (unbound by default).
 - `thread.archive` / `thread.delete`: Archive or delete the open thread (unbound by default). They follow your confirmation settings, and a running thread can't be archived.
 - `thread.copyReference` (`mod+shift+c`): Copies the open thread's pull request link or thread reference. With the pointer over a sidebar thread row, it copies that row's thread reference instead.
-- `inbox.next` / `inbox.previous`: Open the next or previous thread waiting on you in **Active**, in its shown order, skipping threads that are still running (unbound by default). They wrap at the ends, start at the first thread when the open one isn't there, and do nothing when Active is empty.
+- `inbox.next` / `inbox.previous`: Open the next or previous thread in **Active** that needs you: one asking for input or approval, one that hit a limit, or one with a failure or result you have not seen (unbound by default). They follow Active's shown order, wrap at the ends, start at the first such thread when the open one is not in Active, and do nothing when no thread needs you.
 - `thread.undo` (`mod+z`): Undoes recent sidebar actions (unpin, settle, snooze, archive, discard draft) within 5 seconds, including consecutive actions of the same kind.
 - `navigation.back` (`mod+[`) / `navigation.forward` (`mod+]`): Moves through visited pages.
 - `chat.new` / `chat.newLocal` / `chat.newWithoutProject` (`mod+alt+n`): Start new threads using your [new-thread defaults](./thread-sidebar.md#start-a-thread) or [without a project](./thread-sidebar.md#start-without-a-project).

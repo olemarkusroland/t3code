@@ -875,20 +875,46 @@ export function resolveAdjacentThreadId<T>(input: {
 }
 
 /**
- * The Inbox thread to open next: it wraps at either end, and from outside the
- * Inbox it starts at the first thread.
+ * Whether a thread waits on the user: it asks for input or approval, hit a
+ * limit, or has a failure or finished run the user has not seen. These are the
+ * rows that show a status dot instead of receding.
+ */
+export function threadNeedsAttention(thread: ThreadStatusInput & ThreadListStatusInput): boolean {
+  const status = resolveThreadListRowStatus(thread);
+  if (
+    status === "input" ||
+    status === "approval" ||
+    status === "request" ||
+    status === "limited" ||
+    status === "failed"
+  ) {
+    return true;
+  }
+  return status === "ready" && hasUnseenCompletion(thread);
+}
+
+/**
+ * The Inbox thread to open next: the nearest thread that needs attention after
+ * (or before) the open one, in the Active list's shown order. It wraps at either
+ * end, never returns the open thread, and from outside the list it starts at
+ * the first thread that needs attention.
  */
 export function resolveInboxThreadKey(input: {
-  inboxKeys: readonly string[];
+  orderedKeys: readonly string[];
+  attentionKeys: ReadonlySet<string>;
   currentKey: string | null;
   direction: ThreadTraversalDirection;
 }): string | null {
-  const { inboxKeys, currentKey, direction } = input;
-  if (inboxKeys.length === 0) return null;
-  const currentIndex = currentKey === null ? -1 : inboxKeys.indexOf(currentKey);
-  if (currentIndex === -1) return inboxKeys[0] ?? null;
+  const { orderedKeys, attentionKeys, currentKey, direction } = input;
+  const count = orderedKeys.length;
+  const currentIndex = currentKey === null ? -1 : orderedKeys.indexOf(currentKey);
+  if (currentIndex === -1) return orderedKeys.find((key) => attentionKeys.has(key)) ?? null;
   const offset = direction === "next" ? 1 : -1;
-  return inboxKeys[(currentIndex + offset + inboxKeys.length) % inboxKeys.length] ?? null;
+  for (let step = 1; step < count; step += 1) {
+    const key = orderedKeys[(currentIndex + offset * step + count * step) % count];
+    if (key !== undefined && attentionKeys.has(key)) return key;
+  }
+  return null;
 }
 
 /** What the window title says the open thread is doing, in the words its announcer uses. */
