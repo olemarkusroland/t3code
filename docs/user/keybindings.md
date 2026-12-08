@@ -64,7 +64,17 @@ Join modifiers and keys with `+` (`mod`, `cmd`/`meta`, `ctrl`/`control`, `alt`/`
 
 ### When conditions
 
-Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
+Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `sidebarThreadHovered` (the pointer is over a sidebar thread), `textSelected` (text is selected in the page or a focused field), `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
+
+For example, to copy the hovered sidebar thread with `mod+c` while keeping normal copy everywhere else:
+
+```json
+{
+  "key": "mod+c",
+  "command": "thread.copyReference",
+  "when": "sidebarThreadHovered && !textSelected && !terminalFocus"
+}
+```
 
 Combine with `!`, `&&`, `||`, and parentheses:
 

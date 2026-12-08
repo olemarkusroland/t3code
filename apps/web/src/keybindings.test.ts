@@ -223,6 +223,31 @@ describe.each(["thread.archive", "thread.delete", "inbox.next", "inbox.previous"
   },
 );
 
+describe("hovered sidebar thread copy", () => {
+  const bindings = compileResolvedKeybindingsConfig([
+    {
+      key: "mod+c",
+      command: "thread.copyReference",
+      when: "sidebarThreadHovered && !textSelected && !terminalFocus",
+    },
+  ]);
+  const copy = event({ key: "c", ctrlKey: true });
+  const resolve = (context: Record<string, boolean>) =>
+    resolveShortcutCommand(copy, bindings, { platform: "Win32", context });
+
+  it("copies the hovered thread only when no text would be copied", () => {
+    assert.equal(
+      resolve({ sidebarThreadHovered: true, textSelected: false }),
+      "thread.copyReference",
+    );
+    assert.isNull(resolve({ sidebarThreadHovered: true, textSelected: true }));
+    assert.isNull(resolve({ sidebarThreadHovered: false, textSelected: false }));
+    assert.isNull(
+      resolve({ sidebarThreadHovered: true, textSelected: false, terminalFocus: true }),
+    );
+  });
+});
+
 describe("thread undo shortcut", () => {
   it("leaves native undo alone inside text fields and terminals", () => {
     assert.isNull(

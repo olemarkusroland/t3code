@@ -23,6 +23,7 @@ import {
 } from "@t3tools/shared/keybindings";
 import { isElectron } from "./env";
 import { isEditableFocused } from "./lib/editableFocus";
+import { isTextSelected, readHoveredSidebarThreadRef } from "./lib/pointerContext";
 import { projectScriptIdFromCommand } from "./projectScripts";
 import { getKeyboardLayoutMap } from "./keyboardLayout";
 
@@ -88,6 +89,12 @@ function resolveContext(options: ShortcutMatchOptions | undefined): ShortcutMatc
     ...options?.context,
   };
 }
+
+/** Contexts read from the page only when a binding's `when` clause asks for them. */
+const LAZY_DOM_CONTEXTS: ReadonlyArray<readonly [string, () => boolean]> = [
+  ["sidebarThreadHovered", () => readHoveredSidebarThreadRef() !== null],
+  ["textSelected", isTextSelected],
+];
 
 function evaluateWhenNode(node: KeybindingWhenNode, context: ShortcutMatchContext): boolean {
   switch (node.type) {
@@ -216,6 +223,13 @@ function matchShortcutCommand(
   const context = resolveContext(options);
   if (options?.context?.editableFocus === undefined && typeof document !== "undefined") {
     context.editableFocus = isEditableFocused(event.target ?? document.activeElement);
+  }
+  if (typeof document !== "undefined") {
+    for (const [name, read] of LAZY_DOM_CONTEXTS) {
+      if (options?.context?.[name] !== undefined) continue;
+      let value: boolean | undefined;
+      Object.defineProperty(context, name, { enumerable: true, get: () => (value ??= read()) });
+    }
   }
 
   for (let index = keybindings.length - 1; index >= 0; index -= 1) {

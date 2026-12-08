@@ -323,7 +323,7 @@ import {
   readThreadShell,
 } from "../state/entities";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
-import { readHoveredSidebarThreadRef } from "./sidebar/hoveredThreadRow";
+import { readHoveredSidebarThreadRef } from "../lib/pointerContext";
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import {
