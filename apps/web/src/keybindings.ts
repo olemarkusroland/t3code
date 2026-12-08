@@ -23,7 +23,7 @@ import {
 } from "@t3tools/shared/keybindings";
 import { isElectron } from "./env";
 import { isEditableFocused } from "./lib/editableFocus";
-import { isTextSelected, readHoveredSidebarThreadRef } from "./lib/pointerContext";
+import { readHoveredSidebarThreadRef } from "./lib/pointerContext";
 import { projectScriptIdFromCommand } from "./projectScripts";
 import { getKeyboardLayoutMap } from "./keyboardLayout";
 
@@ -93,7 +93,6 @@ function resolveContext(options: ShortcutMatchOptions | undefined): ShortcutMatc
 /** Contexts read from the page only when a binding's `when` clause asks for them. */
 const LAZY_DOM_CONTEXTS: ReadonlyArray<readonly [string, () => boolean]> = [
   ["sidebarThreadHovered", () => readHoveredSidebarThreadRef() !== null],
-  ["textSelected", isTextSelected],
 ];
 
 function evaluateWhenNode(node: KeybindingWhenNode, context: ShortcutMatchContext): boolean {

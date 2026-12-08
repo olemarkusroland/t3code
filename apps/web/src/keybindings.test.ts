@@ -228,23 +228,17 @@ describe("hovered sidebar thread copy", () => {
     {
       key: "mod+c",
       command: "thread.copyReference",
-      when: "sidebarThreadHovered && !textSelected && !terminalFocus",
+      when: "sidebarThreadHovered && !terminalFocus",
     },
   ]);
   const copy = event({ key: "c", ctrlKey: true });
   const resolve = (context: Record<string, boolean>) =>
     resolveShortcutCommand(copy, bindings, { platform: "Win32", context });
 
-  it("copies the hovered thread only when no text would be copied", () => {
-    assert.equal(
-      resolve({ sidebarThreadHovered: true, textSelected: false }),
-      "thread.copyReference",
-    );
-    assert.isNull(resolve({ sidebarThreadHovered: true, textSelected: true }));
-    assert.isNull(resolve({ sidebarThreadHovered: false, textSelected: false }));
-    assert.isNull(
-      resolve({ sidebarThreadHovered: true, textSelected: false, terminalFocus: true }),
-    );
+  it("copies the hovered thread and leaves ordinary copy alone elsewhere", () => {
+    assert.equal(resolve({ sidebarThreadHovered: true }), "thread.copyReference");
+    assert.isNull(resolve({ sidebarThreadHovered: false }));
+    assert.isNull(resolve({ sidebarThreadHovered: true, terminalFocus: true }));
   });
 });
 

@@ -75,7 +75,6 @@ const CORE_WHEN_VARIABLES = [
   "previewOpen",
   "composerEmpty",
   "sidebarThreadHovered",
-  "textSelected",
   "isWeb",
   "isDesktop",
   "true",
