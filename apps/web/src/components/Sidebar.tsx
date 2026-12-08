@@ -109,6 +109,7 @@ import {
   threadJumpCommandForIndex,
   threadJumpIndexFromCommand,
   threadTraversalDirectionFromCommand,
+  inboxTraversalDirectionFromCommand,
 } from "../keybindings";
 import { isModelPickerOpen } from "../modelPickerVisibility";
 import { isMacPlatform } from "~/lib/utils";
@@ -211,6 +212,7 @@ import {
   planSidebarThreadDrop,
   reduceSidebarProjectScopeMenuState,
   resolveAdjacentThreadId,
+  resolveInboxThreadKey,
   resolveSidebarSweepKeys,
   resolveSidebarDropTarget,
   resolveSidebarDropVerb,
@@ -563,10 +565,18 @@ function useSidebarThreads(input: {
     visibleSnoozedThreads,
     visibleWorkingThreads,
   } = shelves;
-  const projectFolders =
+  const groupedFolders =
     folderGroups === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
+      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty);
+  // The Inbox is the Active list in its shown order, without threads still running.
+  const inboxThreads = (
+    groupedFolders === null ? activeThreads : groupedFolders.flatMap((folder) => folder.threads)
+  ).filter((thread) => !isThreadWorking(thread));
+  const projectFolders =
+    groupedFolders === null
+      ? null
+      : groupedFolders.map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
@@ -656,6 +666,7 @@ function useSidebarThreads(input: {
     sectionByThreadKey,
     pinnedKeys: pinnedThreads.map(threadShellKey),
     activeKeys: activeThreads.map(threadShellKey),
+    inboxThreads,
     pinnedKeysById: new Map(
       threads.map((thread) => [threadShellKey(thread), thread.pinOrderKey ?? null] as const),
     ),
@@ -1422,6 +1433,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     sectionByThreadKey,
     pinnedKeys,
     activeKeys,
+    inboxThreads,
     pinnedKeysById,
     activeKeysById,
   } = useSidebarThreads({
@@ -3162,6 +3174,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           navigateToThread(scopeThreadRef(targetThread.environmentId, targetThread.id));
         return true;
       };
+      const inboxDirection = capture ? inboxTraversalDirectionFromCommand(command) : null;
+      if (inboxDirection !== null) {
+        if (blockConfirmationShortcut(event)) return;
+        const inboxKey = resolveInboxThreadKey({
+          inboxKeys: inboxThreads.map(threadShellKey),
+          currentKey: routeRowKey,
+          direction: inboxDirection,
+        });
+        const inboxThread = inboxThreads.find((thread) => threadShellKey(thread) === inboxKey);
+        if (!inboxThread) return;
+        event.preventDefault();
+        event.stopPropagation();
+        navigateToThread(scopeThreadRef(inboxThread.environmentId, inboxThread.id));
+        return;
+      }
       // Traversal runs before a focused editor can consume the key. Jumps wait for the
       // bubble phase, because focused widgets (the SSH host suggestions) claim them.
       const traversalDirection = capture ? threadTraversalDirectionFromCommand(command) : null;
@@ -3191,6 +3218,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     };
   }, [
     draftIdByRowKey,
+    inboxThreads,
     keybindings,
     navigateToDraft,
     navigateToThread,

@@ -370,6 +370,7 @@ export function useThreadActions() {
   });
   const sidebarThreadSortOrder = useClientSettings((settings) => settings.sidebarThreadSortOrder);
   const confirmThreadDelete = useClientSettings((settings) => settings.confirmThreadDelete);
+  const confirmThreadArchive = useClientSettings((settings) => settings.confirmThreadArchive);
   const confirmThreadUnpin = useClientSettings((settings) => settings.confirmThreadUnpin);
   const clearComposerDraftForThread = useComposerDraftStore((store) => store.clearDraftThread);
   const clearProjectDraftThreadById = useComposerDraftStore(
@@ -1041,6 +1042,26 @@ export function useThreadActions() {
     );
   };
 
+  /** Archives after the confirmation the user's settings ask for. */
+  const confirmAndArchiveThread = async (
+    target: ScopedThreadRef,
+    opts: { onArchived?: () => void } = {},
+  ) => {
+    const permissionFailure = threadOperationFailure(target);
+    if (permissionFailure) return permissionFailure;
+    const resolved = resolveThreadTarget(target);
+    if (!resolved) return AsyncResult.success(undefined);
+    const localApi = readLocalApi();
+    if (confirmThreadArchive && localApi) {
+      const confirmation = await settlePromise(() =>
+        localApi.dialogs.confirm(m(msg`Archive thread "${{ title: resolved.thread.title }}"?`)),
+      );
+      if (confirmation._tag === "Failure") return confirmation;
+      if (!confirmation.value) return AsyncResult.success(undefined);
+    }
+    return archiveThread(target, opts);
+  };
+
   const confirmAndDeleteThread = async (target: ScopedThreadRef, knownTitle?: string) => {
     const permissionFailure = threadOperationFailure(target);
     if (permissionFailure) return permissionFailure;
@@ -1073,6 +1094,7 @@ export function useThreadActions() {
 
   return {
     archiveThread,
+    confirmAndArchiveThread,
     unarchiveThread,
     deleteThread,
     confirmAndDeleteThread,

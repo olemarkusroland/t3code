@@ -196,7 +196,15 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const messages = useMessages();
   const navigate = useNavigate();
   const router = useRouter();
-  const { settleThread, pinThread, confirmAndUnpinThread } = useThreadActions();
+  const {
+    settleThread,
+    pinThread,
+    confirmAndUnpinThread,
+    confirmAndArchiveThread,
+    confirmAndDeleteThread,
+  } = useThreadActions();
+  // Archive and delete wait on a confirmation dialog; a second press must not stack another.
+  const destructiveShortcutPending = useRef(false);
   const canWriteSourceControl = useEnvironmentScope(environmentId, AuthSourceControlWriteScope);
   const canTriageThread = !useEnvironmentScopeDenied(environmentId, AuthOrchestrationOperateScope);
   const switchGitRef = useAtomCommand(vcsEnvironment.switchRef, { reportFailure: false });
@@ -712,6 +720,46 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       );
     };
   const shortcuts = {
+    "thread.archive": ({ event }) => {
+      if (document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null) return false;
+      if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return false;
+      if (event.repeat || !activeThreadShell || !activeThreadRef || !serverConfigLoaded) return;
+      if (destructiveShortcutPending.current) return;
+      destructiveShortcutPending.current = true;
+      let didArchive = false;
+      void confirmAndArchiveThread(activeThreadRef, {
+        onArchived: () => {
+          didArchive = true;
+        },
+      })
+        .then((result) =>
+          toastThreadActionFailure(
+            didArchive
+              ? m(msg("Thread archived, but navigation failed"))
+              : m(msg("Failed to archive thread")),
+          )(result),
+        )
+        .finally(() => {
+          destructiveShortcutPending.current = false;
+        });
+    },
+    "thread.delete": ({ event }) => {
+      if (document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null) return false;
+      if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return false;
+      if (event.repeat || !activeThreadShell || !activeThreadRef || !serverConfigLoaded) return;
+      if (destructiveShortcutPending.current) return;
+      destructiveShortcutPending.current = true;
+      const target = activeThreadRef;
+      void confirmAndDeleteThread(target)
+        .then((result) => {
+          // A missing thread means cleanup failed after deletion; deleteThread already toasted that.
+          if (readThreadShell(target) !== null)
+            toastThreadActionFailure(m(msg("Failed to delete thread")))(result);
+        })
+        .finally(() => {
+          destructiveShortcutPending.current = false;
+        });
+    },
     "thread.settle": ({ event }) => {
       if (document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null) return false;
       if (!threadTriagePermitted(environmentId)) return false;

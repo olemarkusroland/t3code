@@ -11,6 +11,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-status";
 import {
   shouldCreateNewThreadInCurrentProject,
+  resolveInboxThreadKey,
   resolveScopedNewThreadProjectRef,
   deleteSelectedThreadEntries,
   getFallbackThreadIdAfterDelete,
@@ -853,5 +854,21 @@ describe("resolveScopedNewThreadProjectRef", () => {
         viewed: { environmentId: "env-remote", projectId: "api-remote" },
       }),
     ).toBe(remote);
+  });
+});
+
+describe("resolveInboxThreadKey", () => {
+  const inboxKeys = ["a", "b", "c"];
+  it("wraps in both directions", () => {
+    expect(resolveInboxThreadKey({ inboxKeys, currentKey: "c", direction: "next" })).toBe("a");
+    expect(resolveInboxThreadKey({ inboxKeys, currentKey: "a", direction: "previous" })).toBe("c");
+    expect(resolveInboxThreadKey({ inboxKeys, currentKey: "a", direction: "next" })).toBe("b");
+  });
+  it("starts at the first thread from outside the Inbox and does nothing when it is empty", () => {
+    expect(resolveInboxThreadKey({ inboxKeys, currentKey: "x", direction: "previous" })).toBe("a");
+    expect(resolveInboxThreadKey({ inboxKeys, currentKey: null, direction: "next" })).toBe("a");
+    expect(
+      resolveInboxThreadKey({ inboxKeys: [], currentKey: null, direction: "next" }),
+    ).toBeNull();
   });
 });

@@ -874,6 +874,23 @@ export function resolveAdjacentThreadId<T>(input: {
   return currentIndex < threadIds.length - 1 ? (threadIds[currentIndex + 1] ?? null) : null;
 }
 
+/**
+ * The Inbox thread to open next: it wraps at either end, and from outside the
+ * Inbox it starts at the first thread.
+ */
+export function resolveInboxThreadKey(input: {
+  inboxKeys: readonly string[];
+  currentKey: string | null;
+  direction: ThreadTraversalDirection;
+}): string | null {
+  const { inboxKeys, currentKey, direction } = input;
+  if (inboxKeys.length === 0) return null;
+  const currentIndex = currentKey === null ? -1 : inboxKeys.indexOf(currentKey);
+  if (currentIndex === -1) return inboxKeys[0] ?? null;
+  const offset = direction === "next" ? 1 : -1;
+  return inboxKeys[(currentIndex + offset + inboxKeys.length) % inboxKeys.length] ?? null;
+}
+
 /** What the window title says the open thread is doing, in the words its announcer uses. */
 export function resolveWindowTitleThreadStatus(
   thread: ThreadListStatusInput,
