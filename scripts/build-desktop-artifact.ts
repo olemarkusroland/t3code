@@ -3304,6 +3304,10 @@ export const verifyWindowsPrimaryFffNativeLoad = Effect.fn(
     });
   }
   if (hostPlatform !== "win32" || hostArchitecture !== input.targetArch) return;
+  // An untrusted bundle never runs; on a host with Smart App Control, an unsigned one cannot.
+  if (yield* Config.Boolean("T3CODE_DESKTOP_UNTRUSTED_BUNDLE").pipe(Config.withDefault(false))) {
+    return;
+  }
 
   const probeRoot = yield* fs.makeTempDirectoryScoped({
     prefix: "t3code-windows-primary-native-probe-",
