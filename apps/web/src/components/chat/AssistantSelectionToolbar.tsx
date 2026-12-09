@@ -188,8 +188,8 @@ export function AssistantSelectionToolbar({
       if (
         event.key.length !== 1 ||
         !event.key.trim() ||
-        event.altKey ||
-        event.ctrlKey ||
+        // AltGr arrives as Ctrl+Alt on Windows and types characters such as @ and {.
+        ((event.altKey || event.ctrlKey) && !event.getModifierState("AltGraph")) ||
         event.metaKey ||
         event.isComposing ||
         event.defaultPrevented ||
@@ -237,6 +237,7 @@ export function AssistantSelectionToolbar({
       size="xs"
       variant="glass"
       disabled={tooLong}
+      data-type-to-cite={tooLong ? undefined : ""}
       aria-label={tooLong ? gt`Selection is too long to cite` : gt`Cite selection in composer`}
       className="fixed z-50 max-w-[calc(100vw-1rem)]"
       style={{ left: selection.position.x, top: selection.position.y }}

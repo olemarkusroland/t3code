@@ -146,6 +146,8 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       !shortcutContext.terminalFocus &&
       !shortcutContext.modelPickerOpen &&
       shouldTypeToFocusComposer(event) &&
+      // A shown Cite button takes the typing instead (AssistantSelectionToolbar).
+      document.querySelector("[data-type-to-cite]") === null &&
       input.composerRef.current?.insertTextAtEnd(event.key) === true
     ) {
       event.preventDefault();
