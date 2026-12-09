@@ -110,6 +110,8 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "chat.newLocal",
   "chat.newWithoutProject",
   "chat.find",
+  "chat.scrollUp",
+  "chat.scrollDown",
   "inbox.next",
   "inbox.previous",
   "editor.openFavorite",

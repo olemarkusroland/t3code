@@ -38,6 +38,8 @@ import type { Dispatch, RefObject } from "react";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { deriveThreadActivityRun } from "@t3tools/client-runtime/state/thread-execution";
 import type { EnvironmentThreadStatus } from "@t3tools/client-runtime/state/threads";
+
+const TIMELINE_SCROLL_STEP_PX = 40;
 import type { TimelineEntry } from "../../session-logic";
 
 interface TimelineAnchor {
@@ -303,6 +305,14 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     pageScrollControllerRef.current?.releaseActiveKey();
   };
   const onComposerPageScrollReleaseStable = useStableCallback(onComposerPageScrollRelease);
+  // An arrow-key-sized step from any focus, so the composer's caret never takes the key.
+  const scrollTimelineStep = (direction: -1 | 1) => {
+    const node = viewportRef.current?.scrollNode;
+    if (!node) return;
+    handlePageScrollStart(direction < 0 ? "PageUp" : "PageDown");
+    node.scrollBy({ top: direction * TIMELINE_SCROLL_STEP_PX });
+  };
+  const scrollTimelineStepStable = useStableCallback(scrollTimelineStep);
   const scrollToEnd = (animated: boolean = false) => {
     // Stops a running position restore; follow itself is re-armed below.
     viewportRef.current?.navigate({ releasesFollow: false });
@@ -539,6 +549,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     onComposerPageScrollKeyDownStable,
     onComposerPageScrollKeyUpStable,
     onComposerPageScrollReleaseStable,
+    scrollTimelineStep: scrollTimelineStepStable,
     scrollToEnd: scrollToEndStable,
     onTimelineAnchorReadyStable,
     onTimelineAnchorSizeChangedStable,

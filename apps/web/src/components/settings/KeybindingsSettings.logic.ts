@@ -539,6 +539,8 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "chat.newLocal": msg("Chat: New Local"),
   "chat.newWithoutProject": msg("Chat: New Without Project"),
   "chat.find": msg("Chat: Find"),
+  "chat.scrollUp": msg("Chat: Scroll Up"),
+  "chat.scrollDown": msg("Chat: Scroll Down"),
   "inbox.next": msg("Inbox: Next Thread"),
   "inbox.previous": msg("Inbox: Previous Thread"),
   "editor.openFavorite": msg("Editor: Open Favorite"),

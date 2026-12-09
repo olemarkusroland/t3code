@@ -2427,6 +2427,7 @@ export default function ChatView(props: ChatViewProps) {
     onComposerPageScrollKeyDownStable,
     onComposerPageScrollKeyUpStable,
     onComposerPageScrollReleaseStable,
+    scrollTimelineStep,
     scrollToEnd,
     onTimelineAnchorReadyStable,
     onTimelineAnchorSizeChangedStable,
@@ -3137,6 +3138,8 @@ export default function ChatView(props: ChatViewProps) {
         }
         copyActiveThreadReference();
       },
+      "chat.scrollUp": () => scrollTimelineStep(-1),
+      "chat.scrollDown": () => scrollTimelineStep(1),
       "chat.find": () => {
         if (!isServerThread || serverConfig?.threadFind !== true || activeThreadKey === null)
           return false;
