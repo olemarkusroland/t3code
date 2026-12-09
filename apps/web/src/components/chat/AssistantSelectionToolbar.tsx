@@ -4,6 +4,7 @@ import {
   type AssistantCitation,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
+import { withAssistantCitationComment } from "@t3tools/shared/assistantCitations";
 import { useGT } from "gt-react";
 import { QuoteIcon } from "lucide-react";
 import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -178,6 +179,44 @@ export function AssistantSelectionToolbar({
       actionsRef.current = null;
     };
   }, [backgroundThread, threadRef, viewport]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for typing while a citable selection is shown
+  useEffect(() => {
+    if (!selection || backgroundThread) return;
+    // Typing over a selection cites it, and the typed character starts the citation's comment.
+    const typeToCite = (event: KeyboardEvent) => {
+      if (
+        event.key.length !== 1 ||
+        !event.key.trim() ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH
+      ) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest("input, textarea, select"))
+      ) {
+        return;
+      }
+      if (
+        !onCite(withAssistantCitationComment(selection.citation, event.key), selection.sourceAnchor)
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      window.getSelection()?.removeAllRanges();
+      actionsRef.current?.cancel();
+      setSelection(null);
+    };
+    document.addEventListener("keydown", typeToCite, true);
+    return () => document.removeEventListener("keydown", typeToCite, true);
+  }, [backgroundThread, onCite, selection]);
 
   if (!selection) return null;
   const tooLong = selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
