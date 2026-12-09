@@ -17,7 +17,11 @@ import {
   observeTimelineRun,
   type TimelineRunObservation,
 } from "./timelineScrollAnchoring";
-import { createPageScrollController, type PageScrollKey } from "./pageScrollController";
+import {
+  createLineScroller,
+  createPageScrollController,
+  type PageScrollKey,
+} from "./pageScrollController";
 import {
   FOLLOWING,
   initialTimelineFollow,
@@ -38,8 +42,6 @@ import type { Dispatch, RefObject } from "react";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { deriveThreadActivityRun } from "@t3tools/client-runtime/state/thread-execution";
 import type { EnvironmentThreadStatus } from "@t3tools/client-runtime/state/threads";
-
-const TIMELINE_SCROLL_STEP_PX = 40;
 import type { TimelineEntry } from "../../session-logic";
 
 interface TimelineAnchor {
@@ -306,11 +308,11 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   };
   const onComposerPageScrollReleaseStable = useStableCallback(onComposerPageScrollRelease);
   // An arrow-key-sized step from any focus, so the composer's caret never takes the key.
+  const lineScrollerRef = useRef<ReturnType<typeof createLineScroller> | null>(null);
   const scrollTimelineStep = (direction: -1 | 1) => {
-    const node = viewportRef.current?.scrollNode;
-    if (!node) return;
+    if (!viewportRef.current?.scrollNode) return;
     handlePageScrollStart(direction < 0 ? "PageUp" : "PageDown");
-    node.scrollBy({ top: direction * TIMELINE_SCROLL_STEP_PX });
+    lineScrollerRef.current?.step(direction);
   };
   const scrollTimelineStepStable = useStableCallback(scrollTimelineStep);
   const scrollToEnd = (animated: boolean = false) => {
@@ -373,9 +375,13 @@ export function useTimelineFollow(input: TimelineFollowInput) {
       onScrollStart: handlePageScrollStart,
     });
     pageScrollControllerRef.current = controller;
+    const lineScroller = createLineScroller({ getContainer: () => viewport.scrollNode });
+    lineScrollerRef.current = lineScroller;
     return () => {
       unsubscribe();
       controller.dispose();
+      lineScroller.dispose();
+      if (lineScrollerRef.current === lineScroller) lineScrollerRef.current = null;
       if (pageScrollControllerRef.current === controller) pageScrollControllerRef.current = null;
       if (viewportRef.current === viewport) viewportRef.current = null;
       const scroll = visitScrollRef.current;

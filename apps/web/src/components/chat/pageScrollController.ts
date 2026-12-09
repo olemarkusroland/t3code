@@ -147,6 +147,59 @@ function easeInOut(progress: number): number {
   return y(value);
 }
 
+const LINE_SCROLL_STEP_PX = 40;
+const LINE_SCROLL_EASE_PER_FRAME = 0.3;
+
+/**
+ * Arrow-key-style steps: each step moves the target, and one animation eases toward it,
+ * so key repeat glides instead of jumping.
+ */
+export function createLineScroller({
+  getContainer,
+  env = getDefaultEnv(),
+}: {
+  getContainer: () => PageScrollMetrics | null;
+  env?: PageScrollEnv;
+}) {
+  const state = { frame: 0, target: 0 };
+  const stop = () => {
+    if (state.frame !== 0) env.cancelAnimationFrame(state.frame);
+    state.frame = 0;
+  };
+  return {
+    step(direction: -1 | 1) {
+      const container = getContainer();
+      if (!container) return;
+      const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
+      const from = state.frame === 0 ? container.scrollTop : state.target;
+      state.target = Math.min(maxScrollTop, Math.max(0, from + direction * LINE_SCROLL_STEP_PX));
+      if (env.prefersReducedMotion()) {
+        container.scrollTop = state.target;
+        return;
+      }
+      if (state.frame !== 0) return;
+      const frame = () => {
+        const remaining = state.target - container.scrollTop;
+        if (Math.abs(remaining) < 1) {
+          container.scrollTop = state.target;
+          state.frame = 0;
+          return;
+        }
+        const before = container.scrollTop;
+        container.scrollTop = before + remaining * LINE_SCROLL_EASE_PER_FRAME;
+        // The list can refuse the move (it reached an end); stop rather than spin.
+        if (container.scrollTop === before) {
+          state.frame = 0;
+          return;
+        }
+        state.frame = env.requestAnimationFrame(frame);
+      };
+      state.frame = env.requestAnimationFrame(frame);
+    },
+    dispose: stop,
+  };
+}
+
 export function createPageScrollController({
   getContainer,
   getScrollPaddingBottomPx,
