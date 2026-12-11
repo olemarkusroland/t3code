@@ -7,7 +7,7 @@ This is a personal fork of [pingdotgg/t3code](https://github.com/pingdotgg/t3cod
 - Keybinding commands for archive, delete and the Inbox.
 - `thread.copyReference` copies the hovered sidebar thread.
 - The `sidebarThreadHovered` keybinding context.
-- Expanded project folders scroll on their own; manual folder order can be changed by drag.
+- Expanded project folders scroll on their own, and they can be reordered when the order is manual.
 - Inbox "Next Thread" skips threads that are already read.
 - `chat.scrollUp` / `chat.scrollDown` scroll the messages from any focus, like arrow keys.
 - Typing over a selected answer cites it.
