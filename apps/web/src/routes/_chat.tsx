@@ -8,6 +8,7 @@ import { resolveThreadRouteTarget } from "../threadRoutes";
 import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
 import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
+import { rememberLastOpenThread } from "../lib/lastOpenThread";
 
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
@@ -52,6 +53,7 @@ function retainThreadFindForRouteMatch(
   params: Partial<Record<"environmentId" | "threadId", string>>,
 ) {
   const target = resolveThreadRouteTarget(params);
+  if (!modalPage && target?.kind === "server") rememberLastOpenThread(target.threadRef);
   retainThreadFindForRoute({
     modalPage,
     threadRef: target?.kind === "server" ? target.threadRef : null,

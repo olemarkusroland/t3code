@@ -14,6 +14,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { finishStartupRestore, startupThreadToRestore } from "../lib/lastOpenThread";
 import {
   readProject,
   useAllEnvironmentShellsBootstrapped,
@@ -51,18 +52,57 @@ function IndexDraftLanding() {
       threads,
       "updated_at",
     )[0] ?? null;
+  const [restoreTarget] = useState(startupThreadToRestore);
+  const [restoreTimedOut, setRestoreTimedOut] = useState(false);
+  const restoreShell =
+    restoreTarget === null
+      ? undefined
+      : threads.find(
+          (thread) =>
+            thread.environmentId === restoreTarget.environmentId &&
+            thread.id === restoreTarget.threadId,
+        );
+  const restoreThread =
+    restoreShell !== undefined && restoreShell.archivedAt === null ? restoreShell : null;
+  const restorePending =
+    restoreTarget !== null && restoreShell === undefined && !bootstrapped && !restoreTimedOut;
   const attempt = startState.retryRequest;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reopens the last open thread at app start once its environment has listed it
+  useEffect(() => {
+    if (restoreThread === null || !isStillOnIndex()) return;
+    finishStartupRestore();
+    void router.navigate({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: restoreThread.environmentId, threadId: restoreThread.id },
+      replace: true,
+    });
+  }, [restoreThread, router]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- an environment that never connects must not hold the app on an empty page
+  useEffect(() => {
+    if (!restorePending) return;
+    const timer = window.setTimeout(() => setRestoreTimedOut(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [restorePending]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
   useEffect(() => {
     // Starting a draft after the user has left would replace the page they picked.
-    if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
+    if (
+      restorePending ||
+      restoreThread !== null ||
+      mostRecentProject === null ||
+      startedAttemptRef.current === attempt ||
+      !isStillOnIndex()
+    ) {
       return;
     }
     const projectRef = scopeProjectRef(mostRecentProject.environmentId, mostRecentProject.id);
     if (readProject(projectRef) === null) {
       return;
     }
+    finishStartupRestore();
     startedAttemptRef.current = attempt;
     void handleNewThread(projectRef, { replace: true })
       .then((opened) => {
@@ -73,7 +113,7 @@ function IndexDraftLanding() {
       .catch(() => {
         setStartState((state) => ({ ...state, failed: true }));
       });
-  }, [attempt, handleNewThread, mostRecentProject]);
+  }, [attempt, handleNewThread, mostRecentProject, restorePending, restoreThread]);
 
   if (mostRecentProject !== null) {
     return startState.failed ? (
